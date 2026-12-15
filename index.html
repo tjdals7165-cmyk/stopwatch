@@ -2,134 +2,183 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>스탑워치</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>7초 챌린지 스탑워치</title>
+<meta name="description" content="정확히 7.00초에 멈추면 사은품이 팡! 뉴모피즘 스탑워치">
+<meta property="og:title" content="7초 챌린지 스탑워치">
+<meta property="og:description" content="정확히 7.00초에 멈추면 사은품이 팡! 도전해 보세요.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#e4e9f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#2a2d34" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="스탑워치">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⏱️</text></svg>">
 <style>
   :root {
     --bg: #e4e9f0;
     --light: #ffffff;
     --dark: #a3b1c6;
-    --text: #44506a;
-    --muted: #8a96ad;
-    --accent: #4f7cff;
-    --danger: #ef5b5b;
-    --good: #2fb67c;
+    --text: #3a4560;
+    --muted: #5b6680;      /* 배경 대비 4.5:1 이상 */
+    --accent: #2f5bd8;
+    --danger: #c43c3c;
+    --good: #12744a;
+    --dial: 220px;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --bg: #2a2d34; --light: #363a43; --dark: #1c1e23;
-      --text: #e3e7ef; --muted: #8b92a1;
-      --accent: #7b9cff; --danger: #ff7b7b; --good: #5ad19c;
+      --text: #e8ebf2; --muted: #a3aab8;
+      --accent: #8fabff; --danger: #ff8a8a; --good: #63d6a3;
     }
   }
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body {
-    margin: 0; min-height: 100vh; padding: 24px 0;
+    margin: 0; min-height: 100vh; min-height: 100dvh;
+    padding: max(16px, env(safe-area-inset-top)) 0 max(16px, env(safe-area-inset-bottom));
     display: flex; align-items: center; justify-content: center;
     background: var(--bg); color: var(--text);
     font-family: system-ui, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif;
   }
 
   .card {
-    width: min(420px, 92vw); padding: 36px 30px 26px; border-radius: 32px;
+    width: min(400px, 92vw); padding: 26px 24px 20px; border-radius: 32px;
     background: var(--bg);
     box-shadow: 14px 14px 28px var(--dark), -14px -14px 28px var(--light);
   }
 
+  /* 챌린지 안내 + 기록 */
+  .challenge { text-align: center; margin-bottom: 18px; }
+  .challenge .goal { font-size: 15px; font-weight: 700; }
+  .challenge .goal b { color: var(--accent); font-variant-numeric: tabular-nums; }
+  .stats {
+    display: flex; justify-content: center; gap: 14px; margin-top: 6px;
+    font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums;
+  }
+  .stats strong { color: var(--text); font-weight: 600; }
+  .stats button.link {
+    flex: none; height: auto; padding: 0 2px; font-size: 12px; font-weight: 500;
+    color: var(--muted); text-decoration: underline; box-shadow: none; border-radius: 4px;
+  }
+  .stats button.link:active { box-shadow: none; color: var(--text); }
+
   /* 원형 시계 화면 */
   .dial {
-    width: 240px; height: 240px; margin: 0 auto; border-radius: 50%;
+    width: var(--dial); height: var(--dial); margin: 0 auto; border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
     background: var(--bg);
     box-shadow: inset 10px 10px 20px var(--dark), inset -10px -10px 20px var(--light);
   }
   .dial-inner {
-    width: 196px; height: 196px; border-radius: 50%;
+    position: relative;
+    width: calc(var(--dial) - 42px); height: calc(var(--dial) - 42px); border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
     background: var(--bg);
     box-shadow: 8px 8px 16px var(--dark), -8px -8px 16px var(--light);
   }
   .time {
     font-variant-numeric: tabular-nums; font-weight: 300;
-    font-size: 40px; letter-spacing: -0.5px; white-space: nowrap;
+    font-size: calc(var(--dial) * 0.17); letter-spacing: -0.5px; white-space: nowrap;
   }
   .time .ms { font-size: 0.55em; color: var(--muted); }
-  .time.long { font-size: 32px; }
+  .time.long { font-size: calc(var(--dial) * 0.135); }
+  .result {
+    position: absolute; left: 0; right: 0; top: calc(50% + var(--dial) * 0.13); text-align: center;
+    font-size: 14px; font-weight: 700; min-height: 1.2em;
+    opacity: 0; transition: opacity 0.2s;
+  }
+  .result.show { opacity: 1; }
+  .result.near { color: var(--accent); }
+  .result.far { color: var(--text); }
 
-  .buttons { display: flex; gap: 18px; margin: 34px 0 28px; }
+  .buttons { display: flex; gap: 16px; margin: 26px 0 22px; }
   button {
-    flex: 1; height: 54px; font-size: 15px; font-weight: 600; font-family: inherit;
+    flex: 1; height: 54px; font-size: 16px; font-weight: 700; font-family: inherit;
     border: none; border-radius: 16px; background: var(--bg); color: var(--text);
     cursor: pointer; transition: box-shadow 0.15s, color 0.15s;
     box-shadow: 6px 6px 12px var(--dark), -6px -6px 12px var(--light);
+    touch-action: manipulation; user-select: none; -webkit-user-select: none;
   }
-  button:active:not(:disabled) {
+  button:active:not(:disabled), button.pressed {
     box-shadow: inset 4px 4px 8px var(--dark), inset -4px -4px 8px var(--light);
   }
-  button:disabled { color: var(--muted); opacity: 0.55; cursor: default; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  button:disabled { color: var(--muted); opacity: 0.6; cursor: default; box-shadow: 3px 3px 6px var(--dark), -3px -3px 6px var(--light); }
   #startBtn { color: var(--accent); }
   #startBtn.running {
     color: var(--danger);
     box-shadow: inset 4px 4px 8px var(--dark), inset -4px -4px 8px var(--light);
   }
 
-  /* 랩 영역: 처음부터 고정 높이로 확보 → 화면이 밀리지 않음 */
+  /* 랩 영역: 처음부터 고정 높이 → 화면이 밀리지 않음 */
   .laps-box {
-    height: 212px; border-radius: 18px; padding: 6px 14px;
+    height: 196px; border-radius: 18px; padding: 4px 14px 6px;
     background: var(--bg);
     box-shadow: inset 5px 5px 10px var(--dark), inset -5px -5px 10px var(--light);
-    overflow: hidden; position: relative;
+    display: flex; flex-direction: column; position: relative;
   }
+  .laps-head, .laps li {
+    display: grid; grid-template-columns: 52px 1fr 1fr; padding: 8px 2px;
+    font-variant-numeric: tabular-nums; font-size: 14px;
+  }
+  .laps-head {
+    font-size: 11px; color: var(--muted); font-weight: 600; padding-bottom: 6px;
+    border-bottom: 1px solid color-mix(in srgb, var(--dark) 50%, transparent);
+  }
+  .laps-head span:not(:first-child), .laps li span:not(:first-child) { text-align: right; }
   .laps {
-    list-style: none; margin: 0; padding: 0; height: 100%; overflow-y: auto;
+    list-style: none; margin: 0; padding: 0; flex: 1; overflow-y: auto;
     scrollbar-width: thin; scrollbar-color: var(--dark) transparent;
   }
-  .laps li {
-    display: grid; grid-template-columns: 56px 1fr 1fr; padding: 9px 2px;
-    font-variant-numeric: tabular-nums; font-size: 14px;
-    border-bottom: 1px solid color-mix(in srgb, var(--dark) 35%, transparent);
-  }
-  .laps li span:nth-child(2), .laps li span:nth-child(3) { text-align: right; }
-  .laps li span:first-child { color: var(--muted); }
-  .laps li span:nth-child(3) { color: var(--muted); }
-  .laps li.best span:nth-child(2) { color: var(--good); font-weight: 600; }
-  .laps li.worst span:nth-child(2) { color: var(--danger); font-weight: 600; }
+  .laps li { border-bottom: 1px solid color-mix(in srgb, var(--dark) 35%, transparent); }
+  .laps li span:first-child, .laps li span:nth-child(3) { color: var(--muted); }
+  .laps li.best span:nth-child(2) { color: var(--good); font-weight: 700; }
+  .laps li.worst span:nth-child(2) { color: var(--danger); font-weight: 700; }
+  .laps li.best span:nth-child(2)::after { content: " ▲"; font-size: 10px; }
+  .laps li.worst span:nth-child(2)::after { content: " ▼"; font-size: 10px; }
   .empty {
-    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    position: absolute; inset: 30px 0 0; display: flex; align-items: center; justify-content: center;
     color: var(--muted); font-size: 13px; pointer-events: none;
   }
 
-  .hint { text-align: center; color: var(--muted); font-size: 12px; margin-top: 18px; }
-
-  /* 7초 챌린지 */
-  .challenge { text-align: center; color: var(--muted); font-size: 13px; margin: -14px 0 0; }
-  .challenge b { color: var(--accent); }
-  .dial-inner { position: relative; }
-  .result {
-    position: absolute; left: 0; right: 0; bottom: 36px; text-align: center;
-    font-size: 14px; font-weight: 700; opacity: 0; transition: opacity 0.2s;
+  .hint { text-align: center; color: var(--muted); font-size: 12px; margin-top: 14px; }
+  .hint kbd {
+    font-family: inherit; font-size: 11px; padding: 1px 6px; border-radius: 6px;
+    box-shadow: 2px 2px 4px var(--dark), -2px -2px 4px var(--light);
   }
-  .result.show { opacity: 1; }
-  .result.near { color: var(--accent); }
-  .result.far { color: var(--text); }
+  @media (hover: none) and (pointer: coarse) { .hint { display: none; } }
 
+  /* 낮은 화면(휴대폰)에서도 스크롤 없이 */
+  @media (max-height: 720px) {
+    :root { --dial: 190px; }
+    .card { padding: 20px 20px 16px; }
+    .challenge { margin-bottom: 14px; }
+    .buttons { margin: 20px 0 18px; }
+    .laps-box { height: 168px; }
+  }
+  @media (max-height: 600px) {
+    :root { --dial: 160px; }
+    .laps-box { height: 132px; }
+  }
+
+  /* 당첨 팝업 */
   #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 20; }
   .overlay {
     position: fixed; inset: 0; z-index: 10; display: none;
     align-items: center; justify-content: center;
     background: color-mix(in srgb, var(--bg) 70%, transparent);
-    backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
   }
   .overlay.show { display: flex; }
   .prize {
-    width: min(320px, 86vw); padding: 34px 24px 26px; border-radius: 28px; text-align: center;
+    width: min(320px, 86vw); padding: 34px 24px 24px; border-radius: 28px; text-align: center;
     background: var(--bg);
     box-shadow: 14px 14px 28px var(--dark), -14px -14px 28px var(--light);
     animation: pop 0.5s cubic-bezier(.2, 1.6, .4, 1) both;
   }
   .gift { font-size: 84px; line-height: 1; display: inline-block; animation: shake 0.6s 0.3s both; }
   .prize h2 { margin: 18px 0 6px; font-size: 24px; color: var(--accent); }
-  .prize p { margin: 0 0 22px; color: var(--muted); font-size: 14px; }
+  .prize p { margin: 0 0 22px; color: var(--muted); font-size: 14px; line-height: 1.5; }
   .prize button { width: 100%; flex: none; color: var(--accent); }
   @keyframes pop { from { transform: scale(0.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
   @keyframes shake {
@@ -139,13 +188,27 @@
     60% { transform: rotate(-8deg) scale(1.1); }
     80% { transform: rotate(5deg) scale(1.05); }
   }
+  @media (prefers-reduced-motion: reduce) {
+    .prize, .gift { animation: none; }
+    button, .result { transition: none; }
+  }
 </style>
 </head>
 <body>
-<div class="card">
+<main class="card">
+  <section class="challenge" aria-label="7초 챌린지">
+    <div class="goal">🎯 <b>07.00</b>초에 정확히 멈추면 사은품이 팡!</div>
+    <div class="stats">
+      <span>도전 <strong id="statTries">0</strong>회</span>
+      <span>최고 <strong id="statBest">–</strong></span>
+      <span>당첨 <strong id="statWins">0</strong>회</span>
+      <button class="link" id="clearStats" aria-label="도전 기록 지우기">지우기</button>
+    </div>
+  </section>
+
   <div class="dial"><div class="dial-inner">
-    <div class="time" id="display">00:00.<span class="ms">00</span></div>
-    <div class="result" id="result"></div>
+    <div class="time" id="display" role="timer" aria-label="경과 시간">00:00.<span class="ms">00</span></div>
+    <div class="result" id="result" aria-live="polite"></div>
   </div></div>
 
   <div class="buttons">
@@ -155,65 +218,62 @@
   </div>
 
   <div class="laps-box">
-    <ul class="laps" id="laps"></ul>
+    <div class="laps-head" aria-hidden="true"><span>랩</span><span>구간</span><span>누적</span></div>
+    <ul class="laps" id="laps" aria-label="랩 기록"></ul>
     <div class="empty" id="empty">랩 기록이 여기에 표시됩니다</div>
   </div>
 
-  <div class="hint">Space: 시작/정지 · L: 랩 · R: 초기화</div>
-</div>
-<p class="challenge" style="position:fixed;bottom:18px;left:0;right:0;margin:0">🎯 <b>07.00</b>에 정확히 멈추면 사은품이 팡!</p>
+  <div class="hint"><kbd>Space</kbd> 시작/정지 · <kbd>L</kbd> 랩 · <kbd>R</kbd> 초기화</div>
+</main>
 
 <div class="overlay" id="overlay">
-  <div class="prize">
-    <div class="gift" id="gift">🎁</div>
-    <h2>축하합니다!</h2>
-    <p>정확히 7.00초! 사은품에 당첨되었어요 🎉</p>
+  <div class="prize" role="dialog" aria-modal="true" aria-labelledby="prizeTitle" aria-describedby="prizeDesc">
+    <div class="gift" id="gift" aria-hidden="true">🎁</div>
+    <h2 id="prizeTitle">축하합니다!</h2>
+    <p id="prizeDesc">정확히 7.00초!<br>사은품에 당첨되었어요 🎉</p>
     <button id="closePrize">받기</button>
   </div>
 </div>
-<canvas id="confetti"></canvas>
+<canvas id="confetti" aria-hidden="true"></canvas>
 
 <script>
-  const display = document.getElementById('display');
-  const startBtn = document.getElementById('startBtn');
-  const lapBtn = document.getElementById('lapBtn');
-  const resetBtn = document.getElementById('resetBtn');
-  const lapsEl = document.getElementById('laps');
-  const emptyEl = document.getElementById('empty');
+  const $ = id => document.getElementById(id);
+  const display = $('display'), startBtn = $('startBtn'), lapBtn = $('lapBtn'), resetBtn = $('resetBtn');
+  const lapsEl = $('laps'), emptyEl = $('empty'), resultEl = $('result'), overlay = $('overlay');
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   let running = false, startTime = 0, elapsed = 0, rafId = null;
   let laps = [], lastLapTotal = 0;
 
+  const pad = n => String(n).padStart(2, '0');
   function format(ms) {
     const cs = Math.floor(ms / 10) % 100;
     const s = Math.floor(ms / 1000) % 60;
     const m = Math.floor(ms / 60000) % 60;
     const h = Math.floor(ms / 3600000);
-    const pad = n => String(n).padStart(2, '0');
-    const main = (h ? h + ':' : '') + pad(m) + ':' + pad(s);
-    return { main, cs: pad(cs), long: h > 0 };
+    return { main: (h ? h + ':' : '') + pad(m) + ':' + pad(s), cs: pad(cs), long: h > 0 };
   }
 
-  function now() { return running ? elapsed + (performance.now() - startTime) : elapsed; }
+  // 입력 순간의 시각(이벤트 timeStamp)을 기준으로 계산 → 화면 갱신 지연과 무관하게 공정한 판정
+  const nowAt = t => running ? elapsed + (t - startTime) : elapsed;
 
-  function render() {
-    const t = format(now());
-    display.innerHTML = `${t.main}.<span class="ms">${t.cs}</span>`;
-    display.classList.toggle('long', t.long);
+  function render(t = performance.now()) {
+    const f = format(nowAt(t));
+    display.innerHTML = `${f.main}.<span class="ms">${f.cs}</span>`;
+    display.classList.toggle('long', f.long);
   }
-
   function tick() { render(); rafId = requestAnimationFrame(tick); }
 
-  function toggle() {
+  function toggle(t = performance.now()) {
     if (running) {
-      elapsed += performance.now() - startTime;
+      elapsed += t - startTime;
       running = false;
       cancelAnimationFrame(rafId);
-      render();
+      render(t);
       checkResult(elapsed);
     } else {
       hideResult();
-      startTime = performance.now();
+      startTime = t;
       running = true;
       tick();
     }
@@ -223,9 +283,9 @@
     resetBtn.disabled = running || !elapsed;
   }
 
-  function lap() {
+  function lap(t = performance.now()) {
     if (!running) return;
-    const total = now();
+    const total = nowAt(t);
     laps.unshift({ split: total - lastLapTotal, total });
     lastLapTotal = total;
     renderLaps();
@@ -236,9 +296,9 @@
     const splits = laps.map(l => l.split);
     const min = Math.min(...splits), max = Math.max(...splits);
     lapsEl.innerHTML = laps.map((l, i) => {
-      const cls = laps.length > 1 ? (l.split === min ? 'best' : l.split === max ? 'worst' : '') : '';
+      const cls = laps.length > 1 && min !== max ? (l.split === min ? 'best' : l.split === max ? 'worst' : '') : '';
       const s = format(l.split), t = format(l.total);
-      return `<li class="${cls}"><span>랩 ${laps.length - i}</span><span>${s.main}.${s.cs}</span><span>${t.main}.${t.cs}</span></li>`;
+      return `<li class="${cls}"><span>${laps.length - i}</span><span>${s.main}.${s.cs}</span><span>${t.main}.${t.cs}</span></li>`;
     }).join('');
     lapsEl.scrollTop = 0;
   }
@@ -246,47 +306,73 @@
   function reset() {
     if (running) return;
     elapsed = 0; lastLapTotal = 0; laps = [];
-    hideResult();
-    renderLaps();
-    render();
+    hideResult(); renderLaps(); render();
     startBtn.textContent = '시작';
     resetBtn.disabled = true;
+    startBtn.focus({ preventScroll: true });
   }
 
   // ===== 7초 챌린지 =====
-  const TARGET_CS = 700; // 07.00초 (1/100초 단위)
-  const resultEl = document.getElementById('result');
-  const overlay = document.getElementById('overlay');
+  const TARGET_CS = 700;                       // 07.00초 (1/100초 단위)
+  const STORE = 'sw7-stats';
+  let stats = { tries: 0, wins: 0, best: null };
+  try { stats = { ...stats, ...JSON.parse(localStorage.getItem(STORE) || '{}') }; } catch {}
 
-  function hideResult() { resultEl.className = 'result'; }
+  function renderStats() {
+    $('statTries').textContent = stats.tries;
+    $('statWins').textContent = stats.wins;
+    $('statBest').textContent = stats.best === null ? '–'
+      : stats.best === 0 ? '7.00초 🎯' : `±${(stats.best / 100).toFixed(2)}초`;
+  }
+  function saveStats() { try { localStorage.setItem(STORE, JSON.stringify(stats)); } catch {} renderStats(); }
+
+  $('clearStats').addEventListener('click', () => {
+    if (!stats.tries || !confirm('도전·최고·당첨 기록을 모두 지울까요?')) return;
+    stats = { tries: 0, wins: 0, best: null }; saveStats();
+  });
+
+  function hideResult() { resultEl.className = 'result'; resultEl.textContent = ''; }
 
   function checkResult(ms) {
-    const cs = Math.floor(ms / 10);          // 화면에 보이는 값 기준
-    const diff = cs - TARGET_CS;
-    if (diff === 0) { showPrize(); return; }
-    if (Math.abs(diff) > 100) return;        // 6~8초 사이에서만 결과 표시
-    const sign = diff > 0 ? '+' : '−';
-    const txt = (Math.abs(diff) / 100).toFixed(2);
-    resultEl.textContent = Math.abs(diff) <= 5 ? `아깝다! ${sign}${txt}초` : `7초까지 ${sign}${txt}초`;
-    resultEl.className = 'result show ' + (Math.abs(diff) <= 5 ? 'near' : 'far');
+    const cs = Math.floor(ms / 10);            // 화면에 보이는 값과 동일한 기준
+    const diff = cs - TARGET_CS, abs = Math.abs(diff);
+    if (abs > 100) return;                     // 6.00~8.00초 사이에서 멈춘 것만 도전으로 인정
+    stats.tries++;
+    if (stats.best === null || abs < stats.best) stats.best = abs;
+    if (diff === 0) { stats.wins++; saveStats(); showPrize(); return; }
+    saveStats();
+    const txt = `${diff > 0 ? '+' : '−'}${(abs / 100).toFixed(2)}초`;
+    resultEl.textContent = abs <= 5 ? `아깝다! ${txt}` : `7초까지 ${txt}`;
+    resultEl.className = 'result show ' + (abs <= 5 ? 'near' : 'far');
   }
 
+  let lastFocus = null;
   function showPrize() {
+    lastFocus = document.activeElement;
     overlay.classList.add('show');
-    const g = document.getElementById('gift');
+    $('prizeDesc').innerHTML = `정확히 7.00초! (${stats.tries}번째 도전)<br>사은품에 당첨되었어요 🎉`;
+    const g = $('gift');
     g.textContent = '🎁';
     g.style.animation = 'none'; g.offsetHeight; g.style.animation = '';
-    setTimeout(() => { g.textContent = '🎉'; burstConfetti(); }, 900);
+    $('closePrize').focus({ preventScroll: true });
+    if (navigator.vibrate) navigator.vibrate([80, 60, 80, 60, 200]);
+    setTimeout(() => { g.textContent = '🎉'; if (!reduceMotion) burstConfetti(); }, reduceMotion ? 0 : 900);
   }
-  function closePrize() { overlay.classList.remove('show'); }
-  document.getElementById('closePrize').addEventListener('click', closePrize);
+  function closePrize() {
+    overlay.classList.remove('show');
+    (lastFocus || startBtn).focus({ preventScroll: true });
+  }
+  $('closePrize').addEventListener('click', closePrize);
   overlay.addEventListener('click', e => { if (e.target === overlay) closePrize(); });
 
   // 꽃가루
-  const cv = document.getElementById('confetti'), ctx = cv.getContext('2d');
+  const cv = $('confetti'), ctx = cv.getContext('2d');
   let pieces = [], confettiRaf = null;
   function burstConfetti() {
-    cv.width = innerWidth; cv.height = innerHeight;
+    const dpr = devicePixelRatio || 1;
+    cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+    cv.style.width = innerWidth + 'px'; cv.style.height = innerHeight + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const colors = ['#4f7cff', '#ef5b5b', '#2fb67c', '#ffc53d', '#b36bff', '#ff8ad1'];
     for (let i = 0; i < 180; i++) {
       const a = Math.random() * Math.PI * 2, v = 6 + Math.random() * 10;
@@ -301,8 +387,8 @@
     if (!confettiRaf) confettiLoop();
   }
   function confettiLoop() {
-    ctx.clearRect(0, 0, cv.width, cv.height);
-    pieces = pieces.filter(p => p.life-- > 0 && p.y < cv.height + 40);
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    pieces = pieces.filter(p => p.life-- > 0 && p.y < innerHeight + 40);
     for (const p of pieces) {
       p.vy += 0.3; p.vx *= 0.985; p.x += p.vx; p.y += p.vy; p.r += p.vr;
       ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
@@ -311,21 +397,38 @@
       ctx.restore();
     }
     confettiRaf = pieces.length ? requestAnimationFrame(confettiLoop) : null;
-    if (!confettiRaf) ctx.clearRect(0, 0, cv.width, cv.height);
+    if (!confettiRaf) ctx.clearRect(0, 0, innerWidth, innerHeight);
   }
 
-  startBtn.addEventListener('click', toggle);
-  lapBtn.addEventListener('click', lap);
-  resetBtn.addEventListener('click', reset);
+  // ===== 입력 =====
+  // 터치는 손을 뗄 때가 아니라 누르는 순간에 반응 (pointerdown) → 0.1초 단위 승부에 유리
+  function bindPress(btn, fn) {
+    btn.addEventListener('pointerdown', e => {
+      if (e.button !== 0 || btn.disabled) return;
+      e.preventDefault();                    // 이어지는 click/포커스 이동으로 두 번 실행되는 것 방지
+      fn(e.timeStamp);
+    });
+    btn.addEventListener('click', e => { if (e.detail === 0) fn(e.timeStamp); }); // 키보드(Enter)로 누른 경우
+  }
+  bindPress(startBtn, toggle);
+  bindPress(lapBtn, lap);
+  bindPress(resetBtn, () => reset());
+
   document.addEventListener('keydown', e => {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     if (overlay.classList.contains('show')) {
       if (e.code === 'Space' || e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); closePrize(); }
+      if (e.key === 'Tab') { e.preventDefault(); $('closePrize').focus(); }   // 팝업 안에 포커스 유지
       return;
     }
-    if (e.code === 'Space') { e.preventDefault(); toggle(); }
-    else if (e.key === 'l' || e.key === 'L') lap();
-    else if (e.key === 'r' || e.key === 'R') reset();
+    if (e.code === 'Space') { e.preventDefault(); toggle(e.timeStamp); }
+    else if (e.code === 'KeyL') lap(e.timeStamp);
+    else if (e.code === 'KeyR') reset();
   });
+  // Space가 포커스된 버튼을 한 번 더 누르는 것 방지
+  document.addEventListener('keyup', e => { if (e.code === 'Space') e.preventDefault(); });
+
+  renderStats();
 </script>
 </body>
 </html>
