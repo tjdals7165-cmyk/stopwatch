@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>스탑워치</title>
+<style>
+  :root {
+    --bg: #e4e9f0;
+    --light: #ffffff;
+    --dark: #a3b1c6;
+    --text: #44506a;
+    --muted: #8a96ad;
+    --accent: #4f7cff;
+    --danger: #ef5b5b;
+    --good: #2fb67c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #2a2d34; --light: #363a43; --dark: #1c1e23;
+      --text: #e3e7ef; --muted: #8b92a1;
+      --accent: #7b9cff; --danger: #ff7b7b; --good: #5ad19c;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; padding: 24px 0;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif;
+  }
+
+  .card {
+    width: min(420px, 92vw); padding: 36px 30px 26px; border-radius: 32px;
+    background: var(--bg);
+    box-shadow: 14px 14px 28px var(--dark), -14px -14px 28px var(--light);
+  }
+
+  /* 원형 시계 화면 */
+  .dial {
+    width: 240px; height: 240px; margin: 0 auto; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--bg);
+    box-shadow: inset 10px 10px 20px var(--dark), inset -10px -10px 20px var(--light);
+  }
+  .dial-inner {
+    width: 196px; height: 196px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--bg);
+    box-shadow: 8px 8px 16px var(--dark), -8px -8px 16px var(--light);
+  }
+  .time {
+    font-variant-numeric: tabular-nums; font-weight: 300;
+    font-size: 40px; letter-spacing: -0.5px; white-space: nowrap;
+  }
+  .time .ms { font-size: 0.55em; color: var(--muted); }
+  .time.long { font-size: 32px; }
+
+  .buttons { display: flex; gap: 18px; margin: 34px 0 28px; }
+  button {
+    flex: 1; height: 54px; font-size: 15px; font-weight: 600; font-family: inherit;
+    border: none; border-radius: 16px; background: var(--bg); color: var(--text);
+    cursor: pointer; transition: box-shadow 0.15s, color 0.15s;
+    box-shadow: 6px 6px 12px var(--dark), -6px -6px 12px var(--light);
+  }
+  button:active:not(:disabled) {
+    box-shadow: inset 4px 4px 8px var(--dark), inset -4px -4px 8px var(--light);
+  }
+  button:disabled { color: var(--muted); opacity: 0.55; cursor: default; }
+  #startBtn { color: var(--accent); }
+  #startBtn.running {
+    color: var(--danger);
+    box-shadow: inset 4px 4px 8px var(--dark), inset -4px -4px 8px var(--light);
+  }
+
+  /* 랩 영역: 처음부터 고정 높이로 확보 → 화면이 밀리지 않음 */
+  .laps-box {
+    height: 212px; border-radius: 18px; padding: 6px 14px;
+    background: var(--bg);
+    box-shadow: inset 5px 5px 10px var(--dark), inset -5px -5px 10px var(--light);
+    overflow: hidden; position: relative;
+  }
+  .laps {
+    list-style: none; margin: 0; padding: 0; height: 100%; overflow-y: auto;
+    scrollbar-width: thin; scrollbar-color: var(--dark) transparent;
+  }
+  .laps li {
+    display: grid; grid-template-columns: 56px 1fr 1fr; padding: 9px 2px;
+    font-variant-numeric: tabular-nums; font-size: 14px;
+    border-bottom: 1px solid color-mix(in srgb, var(--dark) 35%, transparent);
+  }
+  .laps li span:nth-child(2), .laps li span:nth-child(3) { text-align: right; }
+  .laps li span:first-child { color: var(--muted); }
+  .laps li span:nth-child(3) { color: var(--muted); }
+  .laps li.best span:nth-child(2) { color: var(--good); font-weight: 600; }
+  .laps li.worst span:nth-child(2) { color: var(--danger); font-weight: 600; }
+  .empty {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    color: var(--muted); font-size: 13px; pointer-events: none;
+  }
+
+  .hint { text-align: center; color: var(--muted); font-size: 12px; margin-top: 18px; }
+
+  /* 7초 챌린지 */
+  .challenge { text-align: center; color: var(--muted); font-size: 13px; margin: -14px 0 0; }
+  .challenge b { color: var(--accent); }
+  .dial-inner { position: relative; }
+  .result {
+    position: absolute; left: 0; right: 0; bottom: 36px; text-align: center;
+    font-size: 14px; font-weight: 700; opacity: 0; transition: opacity 0.2s;
+  }
+  .result.show { opacity: 1; }
+  .result.near { color: var(--accent); }
+  .result.far { color: var(--text); }
+
+  #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 20; }
+  .overlay {
+    position: fixed; inset: 0; z-index: 10; display: none;
+    align-items: center; justify-content: center;
+    background: color-mix(in srgb, var(--bg) 70%, transparent);
+    backdrop-filter: blur(4px);
+  }
+  .overlay.show { display: flex; }
+  .prize {
+    width: min(320px, 86vw); padding: 34px 24px 26px; border-radius: 28px; text-align: center;
+    background: var(--bg);
+    box-shadow: 14px 14px 28px var(--dark), -14px -14px 28px var(--light);
+    animation: pop 0.5s cubic-bezier(.2, 1.6, .4, 1) both;
+  }
+  .gift { font-size: 84px; line-height: 1; display: inline-block; animation: shake 0.6s 0.3s both; }
+  .prize h2 { margin: 18px 0 6px; font-size: 24px; color: var(--accent); }
+  .prize p { margin: 0 0 22px; color: var(--muted); font-size: 14px; }
+  .prize button { width: 100%; flex: none; color: var(--accent); }
+  @keyframes pop { from { transform: scale(0.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @keyframes shake {
+    0%, 100% { transform: rotate(0) scale(1); }
+    20% { transform: rotate(-14deg) scale(1.1); }
+    40% { transform: rotate(12deg) scale(1.15); }
+    60% { transform: rotate(-8deg) scale(1.1); }
+    80% { transform: rotate(5deg) scale(1.05); }
+  }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="dial"><div class="dial-inner">
+    <div class="time" id="display">00:00.<span class="ms">00</span></div>
+    <div class="result" id="result"></div>
+  </div></div>
+
+  <div class="buttons">
+    <button id="lapBtn" disabled>랩</button>
+    <button id="startBtn">시작</button>
+    <button id="resetBtn" disabled>초기화</button>
+  </div>
+
+  <div class="laps-box">
+    <ul class="laps" id="laps"></ul>
+    <div class="empty" id="empty">랩 기록이 여기에 표시됩니다</div>
+  </div>
+
+  <div class="hint">Space: 시작/정지 · L: 랩 · R: 초기화</div>
+</div>
+<p class="challenge" style="position:fixed;bottom:18px;left:0;right:0;margin:0">🎯 <b>07.00</b>에 정확히 멈추면 사은품이 팡!</p>
+
+<div class="overlay" id="overlay">
+  <div class="prize">
+    <div class="gift" id="gift">🎁</div>
+    <h2>축하합니다!</h2>
+    <p>정확히 7.00초! 사은품에 당첨되었어요 🎉</p>
+    <button id="closePrize">받기</button>
+  </div>
+</div>
+<canvas id="confetti"></canvas>
+
+<script>
+  const display = document.getElementById('display');
+  const startBtn = document.getElementById('startBtn');
+  const lapBtn = document.getElementById('lapBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const lapsEl = document.getElementById('laps');
+  const emptyEl = document.getElementById('empty');
+
+  let running = false, startTime = 0, elapsed = 0, rafId = null;
+  let laps = [], lastLapTotal = 0;
+
+  function format(ms) {
+    const cs = Math.floor(ms / 10) % 100;
+    const s = Math.floor(ms / 1000) % 60;
+    const m = Math.floor(ms / 60000) % 60;
+    const h = Math.floor(ms / 3600000);
+    const pad = n => String(n).padStart(2, '0');
+    const main = (h ? h + ':' : '') + pad(m) + ':' + pad(s);
+    return { main, cs: pad(cs), long: h > 0 };
+  }
+
+  function now() { return running ? elapsed + (performance.now() - startTime) : elapsed; }
+
+  function render() {
+    const t = format(now());
+    display.innerHTML = `${t.main}.<span class="ms">${t.cs}</span>`;
+    display.classList.toggle('long', t.long);
+  }
+
+  function tick() { render(); rafId = requestAnimationFrame(tick); }
+
+  function toggle() {
+    if (running) {
+      elapsed += performance.now() - startTime;
+      running = false;
+      cancelAnimationFrame(rafId);
+      render();
+      checkResult(elapsed);
+    } else {
+      hideResult();
+      startTime = performance.now();
+      running = true;
+      tick();
+    }
+    startBtn.textContent = running ? '정지' : (elapsed ? '계속' : '시작');
+    startBtn.classList.toggle('running', running);
+    lapBtn.disabled = !running;
+    resetBtn.disabled = running || !elapsed;
+  }
+
+  function lap() {
+    if (!running) return;
+    const total = now();
+    laps.unshift({ split: total - lastLapTotal, total });
+    lastLapTotal = total;
+    renderLaps();
+  }
+
+  function renderLaps() {
+    emptyEl.style.display = laps.length ? 'none' : 'flex';
+    const splits = laps.map(l => l.split);
+    const min = Math.min(...splits), max = Math.max(...splits);
+    lapsEl.innerHTML = laps.map((l, i) => {
+      const cls = laps.length > 1 ? (l.split === min ? 'best' : l.split === max ? 'worst' : '') : '';
+      const s = format(l.split), t = format(l.total);
+      return `<li class="${cls}"><span>랩 ${laps.length - i}</span><span>${s.main}.${s.cs}</span><span>${t.main}.${t.cs}</span></li>`;
+    }).join('');
+    lapsEl.scrollTop = 0;
+  }
+
+  function reset() {
+    if (running) return;
+    elapsed = 0; lastLapTotal = 0; laps = [];
+    hideResult();
+    renderLaps();
+    render();
+    startBtn.textContent = '시작';
+    resetBtn.disabled = true;
+  }
+
+  // ===== 7초 챌린지 =====
+  const TARGET_CS = 700; // 07.00초 (1/100초 단위)
+  const resultEl = document.getElementById('result');
+  const overlay = document.getElementById('overlay');
+
+  function hideResult() { resultEl.className = 'result'; }
+
+  function checkResult(ms) {
+    const cs = Math.floor(ms / 10);          // 화면에 보이는 값 기준
+    const diff = cs - TARGET_CS;
+    if (diff === 0) { showPrize(); return; }
+    if (Math.abs(diff) > 100) return;        // 6~8초 사이에서만 결과 표시
+    const sign = diff > 0 ? '+' : '−';
+    const txt = (Math.abs(diff) / 100).toFixed(2);
+    resultEl.textContent = Math.abs(diff) <= 5 ? `아깝다! ${sign}${txt}초` : `7초까지 ${sign}${txt}초`;
+    resultEl.className = 'result show ' + (Math.abs(diff) <= 5 ? 'near' : 'far');
+  }
+
+  function showPrize() {
+    overlay.classList.add('show');
+    const g = document.getElementById('gift');
+    g.textContent = '🎁';
+    g.style.animation = 'none'; g.offsetHeight; g.style.animation = '';
+    setTimeout(() => { g.textContent = '🎉'; burstConfetti(); }, 900);
+  }
+  function closePrize() { overlay.classList.remove('show'); }
+  document.getElementById('closePrize').addEventListener('click', closePrize);
+  overlay.addEventListener('click', e => { if (e.target === overlay) closePrize(); });
+
+  // 꽃가루
+  const cv = document.getElementById('confetti'), ctx = cv.getContext('2d');
+  let pieces = [], confettiRaf = null;
+  function burstConfetti() {
+    cv.width = innerWidth; cv.height = innerHeight;
+    const colors = ['#4f7cff', '#ef5b5b', '#2fb67c', '#ffc53d', '#b36bff', '#ff8ad1'];
+    for (let i = 0; i < 180; i++) {
+      const a = Math.random() * Math.PI * 2, v = 6 + Math.random() * 10;
+      pieces.push({
+        x: innerWidth / 2, y: innerHeight / 2 - 40,
+        vx: Math.cos(a) * v, vy: Math.sin(a) * v - 6,
+        w: 6 + Math.random() * 6, h: 8 + Math.random() * 8,
+        r: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.4,
+        c: colors[i % colors.length], life: 160 + Math.random() * 60
+      });
+    }
+    if (!confettiRaf) confettiLoop();
+  }
+  function confettiLoop() {
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    pieces = pieces.filter(p => p.life-- > 0 && p.y < cv.height + 40);
+    for (const p of pieces) {
+      p.vy += 0.3; p.vx *= 0.985; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+      ctx.globalAlpha = Math.min(1, p.life / 40);
+      ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    }
+    confettiRaf = pieces.length ? requestAnimationFrame(confettiLoop) : null;
+    if (!confettiRaf) ctx.clearRect(0, 0, cv.width, cv.height);
+  }
+
+  startBtn.addEventListener('click', toggle);
+  lapBtn.addEventListener('click', lap);
+  resetBtn.addEventListener('click', reset);
+  document.addEventListener('keydown', e => {
+    if (overlay.classList.contains('show')) {
+      if (e.code === 'Space' || e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); closePrize(); }
+      return;
+    }
+    if (e.code === 'Space') { e.preventDefault(); toggle(); }
+    else if (e.key === 'l' || e.key === 'L') lap();
+    else if (e.key === 'r' || e.key === 'R') reset();
+  });
+</script>
+</body>
+</html>
